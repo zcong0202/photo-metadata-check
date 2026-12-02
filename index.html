@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No network at all: no upload, no external scripts; the only image is the inline logo. Photos never leave the phone. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Photo Metadata Check</title>
+<style>
+  :root { --bg:#fff; --fg:#1a1a1a; --mut:#666; --line:#ddd; --ok:#0a7a3c; --bad:#b3261e; --box:#f5f5f5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121212; --fg:#eee; --mut:#aaa; --line:#333; --ok:#5fd38d; --bad:#ff8a80; --box:#1e1e1e; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,-apple-system,sans-serif; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .logo { display:inline-block; background:#fff; border-radius:8px; padding:6px 10px; margin-bottom:12px; }
+  .logo img { display:block; width:284px; height:auto; max-width:100%; }
+  p.note { color:var(--mut); font-size:13px; margin:0 0 12px; }
+  section { border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  select, button, input[type=file] { font-size:15px; max-width:100%; }
+  button { padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:var(--box); color:var(--fg); }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td { border-top:1px solid var(--line); padding:4px 6px; vertical-align:top; word-break:break-all; }
+  td:first-child { color:var(--mut); width:42%; }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; }
+  textarea { width:100%; box-sizing:border-box; height:180px; font:12px ui-monospace,monospace; background:var(--box); color:var(--fg); border:1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="logo"><img alt="KAUST Urban Lab" src="data:image/png;base64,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"></div>
+<h1>Photo Metadata Check (T016 device test)</h1>
+<p class="note">This page makes no network requests and uploads nothing. It reads only the metadata of a photo inside your browser and never shows the image. Please photograph only scenes with no people and no licence plates.</p>
+
+<section>
+  <label for="route">1. Choose the upload route</label>
+  <select id="route">
+    <option value="">— Select —</option>
+    <option>iOS-1 Photo Library</option>
+    <option>iOS-2 Take Photo (camera from page)</option>
+    <option>iOS-3 Files app (Choose File)</option>
+    <option>AND-1 System photo picker</option>
+    <option>AND-2 Camera (from page)</option>
+    <option>AND-3 Files / Browse</option>
+    <option>Other</option>
+  </select>
+</section>
+
+<section>
+  <label>2. Get browser location first (tier B)</label>
+  <button id="geo">Get location</button>
+  <div id="geoOut" class="note"></div>
+</section>
+
+<section>
+  <label for="f1">3a. Pick an image (library / files)</label>
+  <input id="f1" type="file" accept="image/*">
+  <label for="f2" style="margin-top:10px">3b. Take a photo (capture)</label>
+  <input id="f2" type="file" accept="image/*" capture="environment">
+</section>
+
+<section>
+  <label>Result</label>
+  <table id="tbl"></table>
+</section>
+
+<section>
+  <label>4. Copy the results below and paste them back to the Claude session</label>
+  <button id="copy">Copy results</button>
+  <textarea id="out" readonly></textarea>
+  <p class="note">Coordinates are rounded to 3 decimals (about 110 m). The EXIF-to-location distance is computed at full precision.</p>
+</section>
+
+<script>
+"use strict";
+const results = [];
+let geo = null;
+
+// ---------- EXIF / TIFF ----------
+const TS = {1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8,11:4,12:8};
+const IFD0 = {0x010F:"Make",0x0110:"Model",0x0131:"Software",0x0132:"DateTime",0x8769:"ExifIFD",0x8825:"GPSIFD"};
+const EXIF = {0x9003:"DateTimeOriginal",0x9004:"DateTimeDigitized",0x9010:"OffsetTime",0x9011:"OffsetTimeOriginal"};
+const GPS = {1:"GPSLatitudeRef",2:"GPSLatitude",3:"GPSLongitudeRef",4:"GPSLongitude",7:"GPSTimeStamp",0x1D:"GPSDateStamp",0x1F:"GPSHPositioningError"};
+
+function readIfd(v, off, le, names) {
+  const out = {};
+  if (off <= 0 || off + 2 > v.byteLength) return out;
+  const n = v.getUint16(off, le);
+  if (n > 500) return out;
+  for (let i = 0; i < n; i++) {
+    const e = off + 2 + 12 * i;
+    if (e + 12 > v.byteLength) break;
+    const tag = v.getUint16(e, le), typ = v.getUint16(e + 2, le), cnt = v.getUint32(e + 4, le);
+    if (!(tag in names) || !(typ in TS)) continue;
+    const size = TS[typ] * cnt;
+    const d = size <= 4 ? e + 8 : v.getUint32(e + 8, le);
+    if (d + size > v.byteLength) continue;
+    let val;
+    if (typ === 2) { let s = ""; for (let k = 0; k < cnt; k++) { const c = v.getUint8(d + k); if (!c) break; s += String.fromCharCode(c); } val = s.trim(); }
+    else if (typ === 3) { val = []; for (let k = 0; k < cnt; k++) val.push(v.getUint16(d + 2 * k, le)); }
+    else if (typ === 4) { val = []; for (let k = 0; k < cnt; k++) val.push(v.getUint32(d + 4 * k, le)); }
+    else if (typ === 5 || typ === 10) { val = []; for (let k = 0; k < cnt; k++) { const a = typ === 5 ? v.getUint32(d + 8 * k, le) : v.getInt32(d + 8 * k, le); const b = typ === 5 ? v.getUint32(d + 8 * k + 4, le) : v.getInt32(d + 8 * k + 4, le); val.push(b ? a / b : null); } }
+    else if (typ === 1 || typ === 7) { val = []; for (let k = 0; k < cnt; k++) val.push(v.getUint8(d + k)); }
+    else continue;
+    if (Array.isArray(val) && val.length === 1) val = val[0];
+    out[names[tag]] = val;
+  }
+  return out;
+}
+
+function parseTiff(buf, start, len) {
+  const v = new DataView(buf, start, len);
+  if (v.byteLength < 8) return null;
+  const bo = String.fromCharCode(v.getUint8(0), v.getUint8(1));
+  const le = bo === "II" ? true : bo === "MM" ? false : null;
+  if (le === null || v.getUint16(2, le) !== 42) return null;
+  const t = readIfd(v, v.getUint32(4, le), le, IFD0);
+  if (typeof t.ExifIFD === "number") Object.assign(t, readIfd(v, t.ExifIFD, le, EXIF));
+  if (typeof t.GPSIFD === "number") Object.assign(t, readIfd(v, t.GPSIFD, le, GPS));
+  delete t.ExifIFD; delete t.GPSIFD;
+  return t;
+}
+
+function jpegExif(u8) {
+  let i = 2;
+  while (i + 4 <= u8.length) {
+    if (u8[i] !== 0xFF) return null;
+    const m = u8[i + 1];
+    if (m === 0xD9 || m === 0xDA) return null;
+    if (m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+    const L = (u8[i + 2] << 8) | u8[i + 3];
+    if (m === 0xE1 && u8[i+4]===0x45 && u8[i+5]===0x78 && u8[i+6]===0x69 && u8[i+7]===0x66 && u8[i+8]===0 && u8[i+9]===0)
+      return [i + 10, L - 8];
+    i += 2 + L;
+  }
+  return null;
+}
+
+function uint(u8, o, n) { let x = 0; for (let k = 0; k < n; k++) x = x * 256 + u8[o + k]; return x; }
+function* boxes(u8, s, e) {
+  let i = s;
+  while (i + 8 <= e) {
+    let size = uint(u8, i, 4), hdr = 8;
+    const typ = String.fromCharCode(u8[i+4], u8[i+5], u8[i+6], u8[i+7]);
+    if (size === 1) { size = uint(u8, i + 8, 8); hdr = 16; } else if (size === 0) size = e - i;
+    if (size < hdr || i + size > e) return;
+    yield [typ, i + hdr, i + size];
+    i += size;
+  }
+}
+function heifExif(u8) {
+  let meta = null;
+  for (const b of boxes(u8, 0, u8.length)) if (b[0] === "meta") { meta = b; break; }
+  if (!meta) return null;
+  const ids = new Set(), locs = {};
+  for (const [t, s, e] of boxes(u8, meta[1] + 4, meta[2])) {
+    if (t === "iinf") {
+      const p = s + 4 + (u8[s] === 0 ? 2 : 4);
+      for (const [t2, s2] of boxes(u8, p, e)) {
+        if (t2 !== "infe" || u8[s2] < 2) continue;
+        const il = u8[s2] === 2 ? 2 : 4, q = s2 + 4;
+        const id = uint(u8, q, il), q2 = q + il + 2;
+        if (String.fromCharCode(u8[q2], u8[q2+1], u8[q2+2], u8[q2+3]) === "Exif") ids.add(id);
+      }
+    } else if (t === "iloc") {
+      const ver = u8[s]; let p = s + 4;
+      const os = u8[p] >> 4, ls = u8[p] & 15, bs = u8[p + 1] >> 4, xs = (ver === 1 || ver === 2) ? (u8[p + 1] & 15) : 0;
+      p += 2; const cl = ver < 2 ? 2 : 4; const n = uint(u8, p, cl); p += cl;
+      for (let k = 0; k < n; k++) {
+        const id = uint(u8, p, cl); p += cl; let method = 0;
+        if (ver === 1 || ver === 2) { method = uint(u8, p, 2) & 15; p += 2; }
+        p += 2; const base = uint(u8, p, bs); p += bs; const en = uint(u8, p, 2); p += 2;
+        const ex = [];
+        for (let j = 0; j < en; j++) { p += xs; const eo = uint(u8, p, os); p += os; const el = uint(u8, p, ls); p += ls; ex.push([base + eo, el]); }
+        locs[id] = [method, ex];
+      }
+    }
+  }
+  for (const id of ids) {
+    if (!(id in locs) || locs[id][0] !== 0) continue;
+    const ex = locs[id][1];
+    if (ex.length !== 1) continue;
+    const [o, l] = ex[0];
+    if (l < 4 || o + l > u8.length) continue;
+    const h = uint(u8, o, 4);
+    return [o + 4 + h, l - 4 - h];
+  }
+  return null;
+}
+
+function container(u8) {
+  if (u8[0] === 0xFF && u8[1] === 0xD8 && u8[2] === 0xFF) return "jpeg";
+  const s = (a, b) => String.fromCharCode(...u8.slice(a, b));
+  if (s(4, 8) === "ftyp") { const br = s(8, 12); return ["heic","heix","hevc","heim","heis","mif1","msf1"].includes(br) ? "heif" : br.startsWith("avi") ? "avif" : "isobmff:" + br; }
+  if (u8[0] === 0x89 && s(1, 4) === "PNG") return "png";
+  if (s(0, 4) === "RIFF" && s(8, 12) === "WEBP") return "webp";
+  return "unknown";
+}
+
+function dms(v, ref) {
+  if (!Array.isArray(v) || v.length !== 3 || v.some(x => x === null)) return null;
+  let d = v[0] + v[1] / 60 + v[2] / 3600; if (ref === "S" || ref === "W") d = -d; return d;
+}
+function haversine(a, b, c, d) {
+  const R = 6371008.8, r = x => x * Math.PI / 180;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const r3 = x => x === null || x === undefined ? null : Math.round(x * 1000) / 1000;
+
+async function analyse(file, input) {
+  const buf = await file.arrayBuffer(), u8 = new Uint8Array(buf);
+  const c = container(u8);
+  let t = null, err = null;
+  try {
+    const loc = c === "jpeg" ? jpegExif(u8) : (c === "heif" || c === "avif" || c.startsWith("isobmff")) ? heifExif(u8) : null;
+    if (loc) t = parseTiff(buf, loc[0], Math.min(loc[1], buf.byteLength - loc[0]));
+  } catch (e) { err = String(e).slice(0, 120); }
+  const lat = t ? dms(t.GPSLatitude, t.GPSLatitudeRef) : null, lon = t ? dms(t.GPSLongitude, t.GPSLongitudeRef) : null;
+  const gpsOk = lat !== null && lon !== null && !(lat === 0 && lon === 0);
+  const rec = {
+    route: document.getElementById("route").value || "(none)",
+    input: input,
+    ua: navigator.userAgent,
+    secure_context: window.isSecureContext,
+    file_ext: (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase(),
+    file_type: file.type || "(empty)",
+    file_bytes: file.size,
+    file_lastModified: file.lastModified ? new Date(file.lastModified).toISOString() : null,
+    container: c,
+    exif_present: !!(t && Object.keys(t).length),
+    make: t && t.Make || null, model: t && t.Model || null, software: t && t.Software || null,
+    DateTimeOriginal: t && t.DateTimeOriginal || null,
+    OffsetTimeOriginal: t && (t.OffsetTimeOriginal || t.OffsetTime) || null,
+    gps_present: gpsOk,
+    gps_lat_3dp: gpsOk ? r3(lat) : null, gps_lon_3dp: gpsOk ? r3(lon) : null,
+    gps_hpos_err_m: t && typeof t.GPSHPositioningError === "number" ? Math.round(t.GPSHPositioningError * 10) / 10 : null,
+    gps_date: t && t.GPSDateStamp || null,
+    parse_error: err,
+    geolocation: geo ? Object.assign({}, geo.pub) : "(not taken)",
+    exif_vs_geo_m: (gpsOk && geo && geo.lat !== undefined) ? Math.round(haversine(lat, lon, geo.lat, geo.lon)) : null,
+    checked_at: new Date().toISOString()
+  };
+  results.push(rec);
+  render(rec);
+}
+
+function render(rec) {
+  const tbl = document.getElementById("tbl");
+  const rows = [["Route", rec.route], ["Input", rec.input], ["File type", rec.file_type + " / " + rec.container], ["Size", rec.file_bytes + " B"],
+    ["EXIF", rec.exif_present ? "yes" : "no"], ["Camera", [rec.make, rec.model].filter(Boolean).join(" ") || "—"],
+    ["Taken at", rec.DateTimeOriginal || "—"], ["Time zone", rec.OffsetTimeOriginal || "—"],
+    ["EXIF GPS", rec.gps_present ? "yes (" + rec.gps_lat_3dp + ", " + rec.gps_lon_3dp + ")" : "no"],
+    ["EXIF vs location", rec.exif_vs_geo_m === null ? "—" : rec.exif_vs_geo_m + " m"]];
+  tbl.innerHTML = "";
+  for (const [k, v] of rows) {
+    const tr = tbl.insertRow(); tr.insertCell().textContent = k;
+    const td = tr.insertCell(); td.textContent = v;
+    if (k === "EXIF GPS" || k === "EXIF") td.className = String(v).startsWith("yes") ? "ok" : "bad";
+  }
+  document.getElementById("out").value = JSON.stringify(results, null, 1);
+}
+
+for (const [id, label] of [["f1", "3a pick"], ["f2", "3b camera capture"]]) {
+  document.getElementById(id).addEventListener("change", e => { const f = e.target.files[0]; if (f) analyse(f, label); e.target.value = ""; });
+}
+
+document.getElementById("geo").addEventListener("click", () => {
+  const out = document.getElementById("geoOut");
+  if (!window.isSecureContext) { out.textContent = "Not a secure context (https needed); the browser will not give a location."; geo = { pub: { status: "not_secure_context" } }; return; }
+  if (!("geolocation" in navigator)) { out.textContent = "This browser does not support geolocation."; geo = { pub: { status: "unsupported" } }; return; }
+  out.textContent = "Getting location…";
+  const t0 = Date.now();
+  navigator.geolocation.getCurrentPosition(p => {
+    geo = { lat: p.coords.latitude, lon: p.coords.longitude,
+      pub: { status: "ok", lat_3dp: r3(p.coords.latitude), lon_3dp: r3(p.coords.longitude), accuracy_m: Math.round(p.coords.accuracy),
+             fix_time: new Date(p.timestamp).toISOString(), wait_ms: Date.now() - t0 } };
+    out.innerHTML = '<span class="ok">OK</span>: accuracy ' + geo.pub.accuracy_m + ' m, took ' + geo.pub.wait_ms + ' ms';
+  }, e => {
+    geo = { pub: { status: "error", code: e.code, message: e.message } };
+    out.innerHTML = '<span class="bad">Failed</span>: ' + e.code + ' ' + e.message;
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const ta = document.getElementById("out");
+  try { await navigator.clipboard.writeText(ta.value); } catch (e) { ta.select(); document.execCommand("copy"); }
+});
+</script>
+</body>
+</html>
